@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mein Tag">
+<meta name="theme-color" content="#FF6B6B">
+<title>Mein Tag ✨</title>
+
+<!-- PWA Manifest inline -->
+<script>
+const manifest = {
+  name: "Mein Tag – Daily Check-in",
+  short_name: "Mein Tag",
+  description: "Daily Check-in, Habits, Journal & Pläne",
+  start_url: ".",
+  display: "standalone",
+  background_color: "#fff8f0",
+  theme_color: "#FF6B6B",
+  orientation: "portrait",
+  icons: [
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='120' fill='%23FF6B6B'/%3E%3Ctext x='256' y='330' font-size='280' text-anchor='middle'%3E✨%3C/text%3E%3C/svg%3E", sizes: "512x512", type: "image/svg+xml" }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+const manifestURL = URL.createObjectURL(blob);
+document.write('<link rel="manifest" href="'+manifestURL+'">');
+</script>
+
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='120' fill='%23FF6B6B'/%3E%3Ctext x='256' y='330' font-size='280' text-anchor='middle'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --c1: #FF6B6B;
+  --c2: #FFD93D;
+  --c3: #6BCB77;
+  --c4: #4D96FF;
+  --c5: #C77DFF;
+  --c6: #FF8C42;
+  --bg: #fff8f0;
+  --surface: #ffffff;
+  --border: rgba(0,0,0,0.08);
+  --text: #1a1a2e;
+  --text2: #6b7280;
+  --text3: #9ca3af;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f0f1a;
+    --surface: #1a1a2e;
+    --border: rgba(255,255,255,0.1);
+    --text: #f0f0f5;
+    --text2: #9ca3af;
+    --text3: #6b7280;
+  }
+}
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+/* HEADER */
+.header {
+  background: var(--surface);
+  border-bottom: 0.5px solid var(--border);
+  padding: calc(var(--safe-top) + 14px) 20px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.header-title { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; color: var(--text); }
+.header-date { font-size: 11px; color: var(--text2); margin-top: 1px; }
+.streak-badge {
+  display: flex; align-items: center; gap: 4px;
+  background: #fff3e0; border-radius: 50px; padding: 6px 12px;
+  font-size: 13px; font-weight: 800; color: #e65100;
+}
+
+/* SCROLL CONTENT */
+.scroll-content {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 16px calc(var(--safe-bottom) + 90px);
+}
+
+/* BOTTOM NAV */
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--surface);
+  border-top: 0.5px solid var(--border);
+  display: flex;
+  padding-bottom: var(--safe-bottom);
+  z-index: 20;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.nav-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  padding: 10px 4px 8px;
+  cursor: pointer; border: none; background: transparent;
+  font-family: 'Nunito', sans-serif; gap: 3px;
+  transition: transform .15s;
+}
+.nav-item:active { transform: scale(0.92); }
+.nav-icon { font-size: 22px; transition: transform .2s; }
+.nav-label { font-size: 10px; font-weight: 700; color: var(--text3); transition: color .2s; }
+.nav-item.active .nav-label { font-weight: 900; }
+.nav-item[data-v="checkin"].active .nav-label { color: var(--c1); }
+.nav-item[data-v="habits"].active .nav-label { color: var(--c3); }
+.nav-item[data-v="journal"].active .nav-label { color: var(--c4); }
+.nav-item[data-v="plans"].active .nav-label { color: var(--c5); }
+
+/* VIEWS */
+.view { display: none; animation: fadeIn .2s ease; }
+.view.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* CARDS */
+.card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: 18px;
+  padding: 16px 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+}
+.card-title { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+.card-sub { font-size: 12px; color: var(--text2); margin-bottom: 14px; }
+
+/* SUMMARY ROW */
+.summary-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.sum-card { flex: 1; border-radius: 14px; padding: 12px 10px; text-align: center; }
+.sum-num { font-size: 20px; font-weight: 900; }
+.sum-lbl { font-size: 10px; font-weight: 700; margin-top: 2px; opacity: 0.8; }
+
+/* MOOD */
+.mood-grid { display: flex; gap: 6px; }
+.mood-btn {
+  flex: 1; border: 2px solid var(--border); background: var(--bg);
+  border-radius: 14px; padding: 10px 2px 6px;
+  cursor: pointer; text-align: center; transition: all .15s;
+  font-family: 'Nunito', sans-serif;
+}
+.mood-btn:active { transform: scale(0.94); }
+.mood-emoji { font-size: 24px; display: block; }
+.mood-lbl { font-size: 9px; font-weight: 700; color: var(--text2); margin-top: 3px; }
+.mood-btn.sel { transform: scale(1.07); }
+.mood-btn[data-m="1"].sel { border-color: #FF6B6B; background: #fff0f0; }
+.mood-btn[data-m="2"].sel { border-color: #FFB347; background: #fff8ee; }
+.mood-btn[data-m="3"].sel { border-color: #FFD93D; background: #fffbe6; }
+.mood-btn[data-m="4"].sel { border-color: #6BCB77; background: #f0fbf2; }
+.mood-btn[data-m="5"].sel { border-color: #4D96FF; background: #eef5ff; }
+
+/* ENERGY */
+.energy-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 0.5px solid var(--border); }
+.energy-lbl { font-size: 13px; font-weight: 700; color: var(--text2); }
+input[type=range] { flex: 1; height: 4px; border-radius: 4px; accent-color: var(--c2); cursor: pointer; }
+.energy-num { font-size: 16px; font-weight: 900; color: var(--text); min-width: 24px; text-align: right; }
+
+/* TASKS */
+.task-list { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.task-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 12px; border-radius: 12px;
+  background: var(--bg); cursor: pointer;
+  transition: opacity .15s;
+  border: 0.5px solid transparent;
+}
+.task-item.done { opacity: 0.5; }
+.task-check {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid var(--border); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; transition: all .2s;
+}
+.task-item.done .task-check { background: var(--c3); border-color: var(--c3); color: #fff; }
+.task-txt { font-size: 14px; font-weight: 600; flex: 1; }
+.task-item.done .task-txt { text-decoration: line-through; color: var(--text2); }
+.add-row { display: flex; gap: 8px; margin-top: 10px; }
+.add-row input, .plan-form input, .plan-form textarea, .plan-form select, .journal-area {
+  background: var(--bg); border: 0.5px solid var(--border);
+  border-radius: 12px; padding: 10px 13px;
+  font-family: 'Nunito', sans-serif; font-size: 14px;
+  color: var(--text); outline: none; width: 100%;
+}
+.add-row input { flex: 1; }
+.btn { border: none; border-radius: 12px; padding: 10px 16px; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 13px; cursor: pointer; color: #fff; transition: transform .12s, opacity .12s; }
+.btn:active { transform: scale(0.95); opacity: 0.9; }
+.btn-blue { background: var(--c4); }
+.btn-green { background: var(--c3); }
+.btn-purple { background: var(--c5); }
+.btn-red { background: var(--c1); }
+
+/* STREAK DOTS */
+.streak-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+.s-dot { width: 32px; height: 32px; border-radius: 8px; background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: var(--text3); border: 0.5px solid var(--border); }
+.s-dot.done { background: var(--c3); color: #fff; border-color: var(--c3); }
+.s-dot.today { outline: 2.5px solid var(--c3); outline-offset: 1px; }
+
+/* HABITS */
+.habit-card {
+  display: flex; align-items: center; gap: 12px;
+  padding: 13px 12px; border-radius: 14px;
+  background: var(--bg); margin-bottom: 8px;
+  cursor: pointer; border: 1.5px solid transparent;
+  transition: all .15s;
+}
+.habit-card.done { border-color: var(--c3); background: #f0fbf2; }
+@media (prefers-color-scheme: dark) { .habit-card.done { background: #0d2414; } }
+.h-icon { width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.h-info { flex: 1; }
+.h-name { font-size: 14px; font-weight: 700; }
+.h-streak { font-size: 11px; color: var(--text2); margin-top: 1px; }
+.h-bar { height: 3px; background: var(--border); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+.h-bar-fill { height: 100%; border-radius: 2px; transition: width .4s ease; }
+.h-check { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all .2s; }
+.habit-card.done .h-check { background: var(--c3); border-color: var(--c3); color: #fff; }
+
+/* JOURNAL */
+.journal-area { min-height: 130px; resize: none; line-height: 1.6; }
+.prompt-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.chip { padding: 5px 12px; border-radius: 50px; border: 1px solid var(--border); font-size: 12px; font-weight: 700; cursor: pointer; background: var(--bg); color: var(--text2); transition: all .15s; font-family: 'Nunito', sans-serif; }
+.chip:active { transform: scale(0.95); }
+.past-entry { background: var(--bg); border-radius: 12px; padding: 12px 13px; margin-bottom: 8px; border: 0.5px solid var(--border); }
+.past-date { font-size: 11px; font-weight: 700; color: var(--text2); margin-bottom: 4px; }
+.past-text { font-size: 13px; color: var(--text); line-height: 1.5; }
+
+/* PLANS */
+.plan-item { display: flex; align-items: flex-start; gap: 10px; padding: 13px 12px; border-radius: 14px; background: var(--bg); margin-bottom: 8px; border: 0.5px solid var(--border); }
+.plan-bar { width: 4px; min-height: 44px; border-radius: 4px; flex-shrink: 0; }
+.plan-body { flex: 1; }
+.plan-title-text { font-size: 14px; font-weight: 700; }
+.plan-desc-text { font-size: 12px; color: var(--text2); margin-top: 2px; line-height: 1.4; }
+.plan-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 50px; margin-top: 6px; }
+.del-btn { background: none; border: none; font-size: 16px; cursor: pointer; color: var(--text3); padding: 2px 4px; }
+.plan-form { display: flex; flex-direction: column; gap: 8px; }
+.plan-form textarea { min-height: 80px; resize: none; }
+
+/* INSTALL BANNER */
+.install-banner {
+  background: linear-gradient(135deg, #FF6B6B, #FFD93D);
+  border-radius: 16px; padding: 14px 16px;
+  margin-bottom: 12px; display: flex; align-items: center; gap: 12px;
+}
+.install-icon { font-size: 28px; }
+.install-text { flex: 1; }
+.install-title { font-size: 14px; font-weight: 800; color: #fff; }
+.install-sub { font-size: 11px; color: rgba(255,255,255,0.85); margin-top: 1px; }
+.install-close { background: rgba(255,255,255,0.3); border: none; color: #fff; border-radius: 8px; padding: 4px 8px; font-size: 12px; cursor: pointer; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">Mein Tag ✨</div>
+    <div class="header-date" id="today-date"></div>
+  </div>
+  <div class="streak-badge">🔥 <span id="streak-count">0</span>d</div>
+</div>
+
+<div class="scroll-content">
+
+  <!-- iOS Install Banner -->
+  <div class="install-banner" id="install-banner">
+    <div class="install-icon">📲</div>
+    <div class="install-text">
+      <div class="install-title">Zum Homescreen hinzufügen!</div>
+      <div class="install-sub">Safari → Teilen → Zum Home-Bildschirm</div>
+    </div>
+    <button class="install-close" onclick="document.getElementById('install-banner').style.display='none'">✕</button>
+  </div>
+
+  <!-- CHECK-IN -->
+  <div class="view active" id="view-checkin">
+    <div class="summary-row">
+      <div class="sum-card" style="background:#fff0f0;">
+        <div class="sum-num" id="s-mood" style="color:#FF6B6B;">–</div>
+        <div class="sum-lbl" style="color:#FF6B6B;">Stimmung</div>
+      </div>
+      <div class="sum-card" style="background:#f0fbf2;">
+        <div class="sum-num" id="s-habits" style="color:#4CAF50;">0/0</div>
+        <div class="sum-lbl" style="color:#4CAF50;">Habits</div>
+      </div>
+      <div class="sum-card" style="background:#eef5ff;">
+        <div class="sum-num" id="s-tasks" style="color:#4D96FF;">0/0</div>
+        <div class="sum-lbl" style="color:#4D96FF;">Tasks</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Wie geht's dir heute? 💭</div>
+      <div class="card-sub">Wähle deine aktuelle Stimmung</div>
+      <div class="mood-grid">
+        <button class="mood-btn" data-m="1" onclick="setMood(1)"><span class="mood-emoji">😔</span><div class="mood-lbl">Schlecht</div></button>
+        <button class="mood-btn" data-m="2" onclick="setMood(2)"><span class="mood-emoji">😕</span><div class="mood-lbl">Ok</div></button>
+        <button class="mood-btn" data-m="3" onclick="setMood(3)"><span class="mood-emoji">😐</span><div class="mood-lbl">Neutral</div></button>
+        <button class="mood-btn" data-m="4" onclick="setMood(4)"><span class="mood-emoji">😊</span><div class="mood-lbl">Gut</div></button>
+        <button class="mood-btn" data-m="5" onclick="setMood(5)"><span class="mood-emoji">🤩</span><div class="mood-lbl">Super</div></button>
+      </div>
+      <div class="energy-row">
+        <span class="energy-lbl">⚡ Energie</span>
+        <input type="range" min="1" max="10" value="7" step="1" id="energy-slider" oninput="updateEnergy(this.value)">
+        <span class="energy-num" id="energy-val">7</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Heutige Tasks ✅</div>
+      <div class="card-sub">Was willst du heute schaffen?</div>
+      <ul class="task-list" id="task-list"></ul>
+      <div class="add-row" style="margin-top:10px;">
+        <input id="task-input" type="text" placeholder="Neue Aufgabe..." onkeydown="if(event.key==='Enter')addTask()">
+        <button class="btn btn-blue" onclick="addTask()">+ Add</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Meine Streak 🔥</div>
+      <div class="card-sub">Letzte 21 Tage</div>
+      <div class="streak-grid" id="streak-grid"></div>
+    </div>
+  </div>
+
+  <!-- HABITS -->
+  <div class="view" id="view-habits">
+    <div class="card">
+      <div class="card-title">Gewohnheiten 💪</div>
+      <div class="card-sub">Tippe um heute abzuhaken</div>
+      <div id="habit-list"></div>
+      <div class="add-row" style="margin-top:6px;">
+        <input id="habit-input" type="text" placeholder="Neue Gewohnheit...">
+        <button class="btn btn-purple" onclick="addHabit()">+ Add</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Wochenübersicht 📊</div>
+      <div class="card-sub">Deine Erfolgsrate</div>
+      <div style="position:relative;width:100%;height:150px;"><canvas id="habit-chart" role="img" aria-label="Gewohnheiten Wochenübersicht Balkendiagramm"></canvas></div>
+    </div>
+  </div>
+
+  <!-- JOURNAL -->
+  <div class="view" id="view-journal">
+    <div class="card">
+      <div class="card-title">Eintrag von heute 📖</div>
+      <div class="card-sub">Schreib auf, was dich bewegt</div>
+      <div class="prompt-chips">
+        <button class="chip" onclick="usePrompt('Wofür bin ich heute dankbar?\n')">🙏 Dankbarkeit</button>
+        <button class="chip" onclick="usePrompt('Was lief heute gut?\n')">✅ Erfolge</button>
+        <button class="chip" onclick="usePrompt('Was möchte ich morgen besser machen?\n')">🔄 Reflexion</button>
+        <button class="chip" onclick="usePrompt('Was beschäftigt mich gerade?\n')">💭 Gedanken</button>
+        <button class="chip" onclick="usePrompt('Was hat mir heute Energie gegeben?\n')">⚡ Energie</button>
+      </div>
+      <textarea class="journal-area" id="journal-area" placeholder="Schreib deinen Eintrag hier..."></textarea>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:10px;">
+        <button class="btn btn-blue" onclick="saveJournal()">Speichern 💾</button>
+        <span id="saved-msg" style="font-size:12px;color:var(--c3);font-weight:700;display:none;">✓ Gespeichert!</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Frühere Einträge 🗂️</div>
+      <div id="past-entries"></div>
+    </div>
+  </div>
+
+  <!-- PLANS -->
+  <div class="view" id="view-plans">
+    <div class="card">
+      <div class="card-title">Meine Pläne 🗺️</div>
+      <div class="card-sub">Ziele, Projekte & Ideen</div>
+      <div id="plan-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Neuen Plan ✏️</div>
+      <div class="plan-form">
+        <input id="plan-title-inp" type="text" placeholder="Titel (z.B. Marathon laufen)">
+        <textarea id="plan-desc-inp" placeholder="Beschreibung & Schritte..."></textarea>
+        <select id="plan-cat-inp">
+          <option value="goal">🎯 Ziel</option>
+          <option value="project">💡 Projekt</option>
+          <option value="health">💪 Gesundheit</option>
+          <option value="learn">📚 Lernen</option>
+          <option value="fun">🎉 Spaß</option>
+        </select>
+        <button class="btn btn-purple" onclick="addPlan()">Plan speichern</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-item active" data-v="checkin" onclick="switchView('checkin',this)">
+    <span class="nav-icon">☀️</span>
+    <span class="nav-label">Check-in</span>
+  </button>
+  <button class="nav-item" data-v="habits" onclick="switchView('habits',this)">
+    <span class="nav-icon">💪</span>
+    <span class="nav-label">Habits</span>
+  </button>
+  <button class="nav-item" data-v="journal" onclick="switchView('journal',this)">
+    <span class="nav-icon">📖</span>
+    <span class="nav-label">Journal</span>
+  </button>
+  <button class="nav-item" data-v="plans" onclick="switchView('plans',this)">
+    <span class="nav-icon">🗺️</span>
+    <span class="nav-label">Pläne</span>
+  </button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ── STATE ──────────────────────────────────────────────────
+const DAYS = ['Mo','Di','Mi','Do','Fr','Sa','So'];
+const CAT = { goal:{color:'#4D96FF',label:'🎯 Ziel'}, project:{color:'#C77DFF',label:'💡 Projekt'}, health:{color:'#6BCB77',label:'💪 Gesundheit'}, learn:{color:'#FFD93D',label:'📚 Lernen'}, fun:{color:'#FF6B6B',label:'🎉 Spaß'} };
+const HABIT_COLORS = ['#FF6B6B','#FFD93D','#6BCB77','#4D96FF','#C77DFF','#FF8C42'];
+const MOODS = {1:'😔',2:'😕',3:'😐',4:'😊',5:'🤩'};
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem('meinTag_v1') || '{}'); } catch(e) { return {}; }
+}
+function saveState() { localStorage.setItem('meinTag_v1', JSON.stringify(state)); }
+
+const todayKey = new Date().toISOString().split('T')[0];
+
+const defaultState = {
+  mood: null, energy: 7,
+  tasks: [{text:'Wasser trinken 💧',done:false},{text:'Bewegt haben 🏃',done:false}],
+  habits: [
+    {name:'Meditieren 🧘',done:false,streak:3},
+    {name:'Lesen 📚',done:false,streak:7},
+    {name:'Sport 💪',done:false,streak:1}
+  ],
+  streakDays: [1,1,1,0,1,1,0,1,1,1,1,0,1,1,1,0,0,1,1,1,0],
+  journalEntries: [],
+  plans: [
+    {title:'Neues Buch lesen',desc:'Jeden Abend 20 Minuten lesen.',cat:'learn'},
+    {title:'5km laufen',desc:'Bis Ende Monat 5km ohne Pause.',cat:'health'}
+  ],
+  lastCheckin: null
+};
+
+const saved = loadState();
+const state = Object.assign({}, defaultState, saved);
+if(state.lastCheckin !== todayKey) {
+  state.lastCheckin = todayKey;
+  state.mood = null;
+  state.energy = 7;
+  state.tasks = state.tasks.map(t => ({...t, done:false}));
+  state.habits = state.habits.map(h => ({...h, done:false}));
+}
+
+// ── DATE / HEADER ──────────────────────────────────────────
+document.getElementById('today-date').textContent = new Date().toLocaleDateString('de-DE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+// Hide install banner if already installed as PWA
+if(window.navigator.standalone) document.getElementById('install-banner').style.display='none';
+
+// ── NAVIGATION ─────────────────────────────────────────────
+let habitChart = null;
+function switchView(v, btn) {
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  btn.classList.add('active');
+  if(v==='habits') setTimeout(renderHabitChart,60);
+}
+
+// ── MOOD ───────────────────────────────────────────────────
+function setMood(m) {
+  state.mood = m;
+  document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('sel'));
+  document.querySelector(`.mood-btn[data-m="${m}"]`).classList.add('sel');
+  document.getElementById('s-mood').textContent = MOODS[m];
+  saveState();
+}
+function updateEnergy(v) {
+  state.energy = parseInt(v);
+  document.getElementById('energy-val').textContent = v;
+  saveState();
+}
+if(state.mood) { setMood(state.mood); }
+document.getElementById('energy-slider').value = state.energy;
+document.getElementById('energy-val').textContent = state.energy;
+
+// ── TASKS ──────────────────────────────────────────────────
+function renderTasks() {
+  const done = state.tasks.filter(t=>t.done).length;
+  document.getElementById('s-tasks').textContent = done+'/'+state.tasks.length;
+  document.getElementById('task-list').innerHTML = state.tasks.map((t,i)=>`
+    <li class="task-item${t.done?' done':''}" onclick="toggleTask(${i})">
+      <div class="task-check">${t.done?'✓':''}</div>
+      <div class="task-txt">${t.text}</div>
+    </li>`).join('');
+}
+function toggleTask(i) { state.tasks[i].done=!state.tasks[i].done; renderTasks(); saveState(); }
+function addTask() {
+  const inp=document.getElementById('task-input');
+  const v=inp.value.trim(); if(!v) return;
+  state.tasks.push({text:v,done:false}); inp.value='';
+  renderTasks(); saveState();
+}
+
+// ── STREAK ─────────────────────────────────────────────────
+function renderStreak() {
+  const grid=document.getElementById('streak-grid');
+  const today=state.streakDays.length-1;
+  let streak=0;
+  for(let i=today;i>=0;i--) { if(state.streakDays[i]) streak++; else break; }
+  document.getElementById('streak-count').textContent=streak;
+  grid.innerHTML=state.streakDays.map((d,i)=>`<div class="s-dot${d?' done':''}${i===today?' today':''}">${DAYS[i%7]}</div>`).join('');
+}
+
+// ── HABITS ─────────────────────────────────────────────────
+function renderHabits() {
+  const done=state.habits.filter(h=>h.done).length;
+  document.getElementById('s-habits').textContent=done+'/'+state.habits.length;
+  document.getElementById('habit-list').innerHTML=state.habits.map((h,i)=>{
+    const color=HABIT_COLORS[i%HABIT_COLORS.length];
+    const emoji=h.name.match(/\p{Emoji_Presentation}/u)?h.name.match(/\p{Emoji_Presentation}/u)[0]:'✦';
+    const name=h.name.replace(/\p{Emoji_Presentation}\s*/gu,'').trim();
+    const streak=h.streak+(h.done?1:0);
+    return `<div class="habit-card${h.done?' done':''}" onclick="toggleHabit(${i})">
+      <div class="h-icon" style="background:${color}22;">${emoji}</div>
+      <div class="h-info">
+        <div class="h-name">${name||h.name}</div>
+        <div class="h-streak">🔥 ${streak} Tage Streak</div>
+        <div class="h-bar"><div class="h-bar-fill" style="width:${Math.min(100,Math.round((streak/30)*100))}%;background:${color};"></div></div>
+      </div>
+      <div class="h-check">${h.done?'✓':''}</div>
+    </div>`;}).join('');
+}
+function toggleHabit(i) { state.habits[i].done=!state.habits[i].done; renderHabits(); saveState(); }
+function addHabit() {
+  const inp=document.getElementById('habit-input');
+  const v=inp.value.trim(); if(!v) return;
+  state.habits.push({name:v,done:false,streak:0}); inp.value='';
+  renderHabits(); renderHabitChart(); saveState();
+}
+
+function renderHabitChart() {
+  const ctx=document.getElementById('habit-chart');
+  if(!ctx) return;
+  if(habitChart) { habitChart.destroy(); habitChart=null; }
+  const labels=state.habits.map(h=>h.name.replace(/\p{Emoji_Presentation}\s*/gu,'').trim().slice(0,10)||h.name.slice(0,10));
+  const data=state.habits.map((h,i)=>Math.min(100,Math.round(((h.streak+(h.done?1:0))/30)*100)));
+  const colors=state.habits.map((_,i)=>HABIT_COLORS[i%HABIT_COLORS.length]);
+  habitChart=new Chart(ctx,{
+    type:'bar',
+    data:{labels,datasets:[{data,backgroundColor:colors.map(c=>c+'cc'),borderRadius:8,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw+'% von 30 Tagen'}}},
+      scales:{y:{max:100,ticks:{callback:v=>v+'%',font:{family:'Nunito',size:10}},grid:{color:'rgba(128,128,128,0.08)'}},
+        x:{ticks:{font:{family:'Nunito',size:10},maxRotation:30},grid:{display:false}}}}
+  });
+}
+
+// ── JOURNAL ────────────────────────────────────────────────
+function usePrompt(p) {
+  const ta=document.getElementById('journal-area');
+  ta.value=ta.value?ta.value+'\n'+p:p; ta.focus();
+}
+function saveJournal() {
+  const text=document.getElementById('journal-area').value.trim(); if(!text) return;
+  state.journalEntries=state.journalEntries.filter(e=>e.date!==todayKey);
+  state.journalEntries.unshift({date:todayKey,text});
+  document.getElementById('journal-area').value='';
+  const msg=document.getElementById('saved-msg');
+  msg.style.display='inline'; setTimeout(()=>msg.style.display='none',2000);
+  state.streakDays[state.streakDays.length-1]=1;
+  renderStreak(); renderPastEntries(); saveState();
+}
+function renderPastEntries() {
+  const cont=document.getElementById('past-entries');
+  if(!state.journalEntries.length){cont.innerHTML='<p style="font-size:13px;color:var(--text2);padding:4px 0;">Noch keine Einträge vorhanden.</p>';return;}
+  cont.innerHTML=state.journalEntries.map(e=>`
+    <div class="past-entry">
+      <div class="past-date">${new Date(e.date).toLocaleDateString('de-DE',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div>
+      <div class="past-text">${e.text.substring(0,200)}${e.text.length>200?'…':''}</div>
+    </div>`).join('');
+}
+function renderJournalToday() {
+  const today=state.journalEntries.find(e=>e.date===todayKey);
+  if(today) document.getElementById('journal-area').value=today.text;
+}
+
+// ── PLANS ──────────────────────────────────────────────────
+function renderPlans() {
+  const cont=document.getElementById('plan-list');
+  if(!state.plans.length){cont.innerHTML='<p style="font-size:13px;color:var(--text2);">Noch keine Pläne erstellt.</p>';return;}
+  cont.innerHTML=state.plans.map((p,i)=>{
+    const c=CAT[p.cat]||{color:'#888',label:p.cat};
+    return `<div class="plan-item">
+      <div class="plan-bar" style="background:${c.color};"></div>
+      <div class="plan-body">
+        <div class="plan-title-text">${p.title}</div>
+        ${p.desc?`<div class="plan-desc-text">${p.desc}</div>`:''}
+        <span class="plan-tag" style="background:${c.color}22;color:${c.color};">${c.label}</span>
+      </div>
+      <button class="del-btn" onclick="deletePlan(${i})">✕</button>
+    </div>`;}).join('');
+}
+function addPlan() {
+  const t=document.getElementById('plan-title-inp').value.trim(); if(!t) return;
+  const d=document.getElementById('plan-desc-inp').value.trim();
+  const c=document.getElementById('plan-cat-inp').value;
+  state.plans.unshift({title:t,desc:d,cat:c});
+  document.getElementById('plan-title-inp').value='';
+  document.getElementById('plan-desc-inp').value='';
+  renderPlans(); saveState();
+}
+function deletePlan(i) { state.plans.splice(i,1); renderPlans(); saveState(); }
+
+// ── INIT ───────────────────────────────────────────────────
+renderTasks(); renderStreak(); renderHabits(); renderPastEntries(); renderJournalToday(); renderPlans();
+
+// ── SERVICE WORKER (offline support) ──────────────────────
+if('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'mein-tag-v1';
+    const URLS = [self.location.pathname];
+    self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(URLS))));
+    self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))));
+  `;
+  const blob = new Blob([swCode], {type:'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{});
+}
+</script>
+</body>
+</html>
